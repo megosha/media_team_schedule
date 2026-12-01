@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>График Декабрь 2026 — Медиа-отдел</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        slateHeader: '#1e293b',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Кастомные стили для плавной прокрутки и выделения */
+        ::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .cell-transition {
+            transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Подсветка выбранного служителя в таблице */
+        .person-highlighted {
+            ring: 2px solid #0f172a;
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+            z-index: 10;
+            position: relative;
+        }
+
+        .person-dimmed {
+            opacity: 0.35;
+            filter: grayscale(40%);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Уведомление (Toast) вместо alert() -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium border border-slate-700">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+            <span id="toast-message">Скопировано в буфер обмена!</span>
+        </div>
+    </div>
+
+    <!-- Шапка страницы -->
+    <header class="bg-[#1e293b] text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-700/70 text-slate-200 text-xs font-medium mb-2 border border-slate-600">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-sky-400"></i>
+                        <span>Воскресные служения • Декабрь 2026</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                        ГРАФИК ДЕКАБРЬ 2026
+                    </h1>
+                    <p class="text-slate-300 text-sm sm:text-base mt-1">
+                        График служителей медиа-отдела
+                    </p>
+                </div>
+
+                <!-- Кнопки действий в шапке -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button id="copyScheduleBtn" type="button"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-slate-950 font-semibold text-sm shadow-sm transition cursor-pointer">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span>Скопировать текст расписания</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Блок статистики нагрузки (Служители) -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="users" class="w-4 h-4 text-slate-500"></i>
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">
+                        Нагрузка служителей (нажмите для выделения / фильтра)
+                    </h2>
+                </div>
+                <span class="text-xs text-slate-500" id="activeHighlightHint">
+                    Нажмите на имя в списке ниже или в таблице, чтобы подсветить все его смены
+                </span>
+            </div>
+            <!-- Контейнер бейджей служителей -->
+            <div id="workloadPills" class="flex flex-wrap gap-2">
+                <!-- Генерируется через JS -->
+            </div>
+        </section>
+
+        <!-- Панель управления: Переключатель вида, Поиск и Фильтры -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                <!-- Переключатель вида -->
+                <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/80 self-start">
+                    <button id="viewMatrixBtn" type="button"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer bg-[#1e293b] text-white shadow-sm">
+                        <i data-lucide="grid" class="w-4 h-4"></i>
+                        <span>Матрица (Позиции × Даты)</span>
+                    </button>
+                    <button id="viewListBtn" type="button"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
+                        <i data-lucide="list" class="w-4 h-4"></i>
+                        <span>Список (По сменам)</span>
+                    </button>
+                </div>
+
+                <!-- Поиск и сброс -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 lg:max-w-md">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input type="text" id="searchInput" placeholder="Поиск по имени, позиции или дате..."
+                            class="w-full pl-10 pr-8 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 bg-slate-50/50 focus:bg-white transition">
+                        <button id="clearSearchBtn" type="button" title="Очистить поиск"
+                            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <button id="resetFiltersBtn" type="button"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-sm font-medium transition cursor-pointer shrink-0">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Сбросить фильтры</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Выпадающие фильтры -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <!-- Фильтр по Служителю -->
+                <div>
+                    <label for="filterPerson" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Служитель
+                    </label>
+                    <div class="relative">
+                        <select id="filterPerson"
+                            class="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 cursor-pointer">
+                            <option value="ALL">Все служители</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <!-- Фильтр по Позиции -->
+                <div>
+                    <label for="filterPosition" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Позиция
+                    </label>
+                    <div class="relative">
+                        <select id="filterPosition"
+                            class="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 cursor-pointer">
+                            <option value="ALL">Все позиции</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+                </div>
+
+                <!-- Фильтр по Дате -->
+                <div>
+                    <label for="filterDate" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Дата служения
+                    </label>
+                    <div class="relative">
+                        <select id="filterDate"
+                            class="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 cursor-pointer">
+                            <option value="ALL">Все даты (Декабрь)</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Информационная строка о текущем отображении -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs sm:text-sm text-slate-500">
+            <div id="statusSummary" class="font-medium text-slate-600">
+                Показано 8 позиций на 4 даты
+            </div>
+            <div class="flex items-center gap-1.5">
+                <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                <span>Нажмите на заголовок любого столбца для сортировки</span>
+            </div>
+        </div>
+
+        <!-- Контейнер таблицы -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto" id="tableContainer">
+                <!-- Таблица генерируется динамически -->
+            </div>
+
+            <!-- Состояние пустого результата -->
+            <div id="emptyState" class="hidden py-12 px-4 text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mb-3">
+                    <i data-lucide="search-x" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-800">Ничего не найдено</h3>
+                <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+                    По выбранным фильтрам или поисковому запросу нет записей в графике.
+                </p>
+                <button id="emptyResetBtn" type="button"
+                    class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1e293b] text-white text-sm font-medium hover:bg-slate-800 transition cursor-pointer">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Сбросить фильтры</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Подвал -->
+    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400 border-t border-slate-200/60 mt-auto">
+        График служителей медиа-отдела • Декабрь 2026 • Нажмите на имя служителя для быстрой подсветки его смен
+    </footer>
+
+    <script>
+        /**
+         * ИСХОДНЫЕ ДАННЫЕ РАСПИСАНИЯ (Декабрь 2026)
+         * Точное соответствие представленной таблице.
+         */
+        const DATES = ['6.12.26', '13.12.26', '20.12.26', '27.12.26'];
+
+        const SCHEDULE_DATA = [
+            {
+                id: 1,
+                position: 'Экран',
+                assignments: {
+                    '6.12.26': 'Асмик',
+                    '13.12.26': 'Эльмира',
+                    '20.12.26': 'Эльмира',
+                    '27.12.26': 'Асмик'
+                }
+            },
+            {
+                id: 2,
+                position: 'Эфир (Прославление)',
+                assignments: {
+                    '6.12.26': 'Гаяне',
+                    '13.12.26': 'Succession',
+                    '20.12.26': 'Асмик',
+                    '27.12.26': 'Succession'
+                }
+            },
+            {
+                id: 3,
+                position: 'Эфир (Проповедь)',
+                assignments: {
+                    '6.12.26': 'Эдуард',
+                    '13.12.26': 'Эдуард',
+                    '20.12.26': 'Succession',
+                    '27.12.26': 'Эдуард'
+                }
+            },
+            {
+                id: 4,
+                position: 'Камера (Прославление)',
+                assignments: {
+                    '6.12.26': 'Глеб',
+                    '13.12.26': 'Давид',
+                    '20.12.26': 'Иван',
+                    '27.12.26': 'Кеннеди'
+                }
+            },
+            {
+                id: 5,
+                position: 'Камера (Проповедь)',
+                assignments: {
+                    '6.12.26': 'Давид',
+                    '13.12.26': 'Глеб',
+                    '20.12.26': 'Иван',
+                    '27.12.26': 'Иван'
+                }
+            },
+            {
+                id: 6,
+                position: 'Свет',
+                assignments: {
+                    '6.12.26': 'Евгений',
+                    '13.12.26': 'Евгений',
+                    '20.12.26': 'Евгений',
+                    '27.12.26': 'Евгений'
+                }
+            },
+            {
+                id: 7,
+                position: 'Чат',
+                assignments: {
+                    '6.12.26': 'Евгения',
+                    '13.12.26': 'Евгения',
+                    '20.12.26': 'Евгения',
+                    '27.12.26': 'Евгения'
+                }
+            },
+            {
+                id: 8,
+                position: 'Фото / рилс',
+                assignments: {
+                    '6.12.26': '—',
+                    '13.12.26': 'Нина',
+                    '20.12.26': 'Рита',
+                    '27.12.26': '—'
+                }
+            }
+        ];
+
+        /**
+         * ПАСТЕЛЬНАЯ ЦВЕТОВАЯ ПАЛИТРА ДЛЯ КАЖДОГО СЛУЖИТЕЛЯ
+         * Вдохновлена оригинальной таблицей с высокой читаемостью текста.
+         */
+        const PERSON_STYLES = {
+            'Асмик':      { bg: 'bg-[#dbeafe]', text: 'text-blue-950',    border: 'border-blue-300/80',    dot: 'bg-blue-500' },
+            'Эльмира':    { bg: 'bg-[#fce7f3]', text: 'text-pink-950',    border: 'border-pink-300/80',    dot: 'bg-pink-500' },
+            'Гаяне':      { bg: 'bg-[#dcfce7]', text: 'text-emerald-950', border: 'border-emerald-300/80', dot: 'bg-emerald-500' },
+            'Succession': { bg: 'bg-[#ffedd5]', text: 'text-orange-950',  border: 'border-orange-300/80',  dot: 'bg-orange-500' },
+            'Эдуард':     { bg: 'bg-[#e2e8f0]', text: 'text-slate-900',   border: 'border-slate-300',      dot: 'bg-slate-600' },
+            'Глеб':       { bg: 'bg-[#ede9fe]', text: 'text-violet-950',  border: 'border-violet-300/80',  dot: 'bg-violet-500' },
+            'Давид':      { bg: 'bg-[#cffafe]', text: 'text-cyan-950',    border: 'border-cyan-300/80',    dot: 'bg-cyan-500' },
+            'Иван':       { bg: 'bg-[#ffe4e6]', text: 'text-rose-950',    border: 'border-rose-300/80',    dot: 'bg-rose-500' },
+            'Кеннеди':    { bg: 'bg-[#f3e8ff]', text: 'text-purple-950',  border: 'border-purple-300/80',  dot: 'bg-purple-500' },
+            'Евгений':    { bg: 'bg-[#fef9c3]', text: 'text-yellow-950',  border: 'border-yellow-300/90',  dot: 'bg-yellow-500' },
+            'Евгения':    { bg: 'bg-[#fbcfe8]', text: 'text-fuchsia-950', border: 'border-fuchsia-300/80', dot: 'bg-fuchsia-500' },
+            'Нина':       { bg: 'bg-[#d9f99d]', text: 'text-lime-950',    border: 'border-lime-400/80',    dot: 'bg-lime-600' },
+            'Рита':       { bg: 'bg-[#e0e7ff]', text: 'text-indigo-950',  border: 'border-indigo-300/80',  dot: 'bg-indigo-500' },
+            '—':          { bg: 'bg-white',     text: 'text-slate-400',   border: 'border-slate-200',      dot: 'bg-slate-300' }
+        };
+
+        /**
+         * СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+         */
+        const state = {
+            view: 'matrix', // 'matrix' | 'list'
+            filterPerson: 'ALL',
+            filterPosition: 'ALL',
+            filterDate: 'ALL',
+            searchQuery: '',
+            highlightedPerson: null, // Имя служителя для подсветки по клику
+            // Сортировка для Матрицы
+            matrixSort: {
+                column: 'default', // 'default' | 'position' | '6.12.26' | '13.12.26' | '20.12.26' | '27.12.26'
+                direction: 'asc'   // 'asc' | 'desc'
+            },
+            // Сортировка для Списка
+            listSort: {
+                column: 'date',    // 'date' | 'position' | 'person'
+                direction: 'asc'   // 'asc' | 'desc'
+            }
+        };
+
+        /**
+         * ПОДСЧЕТ СТАТИСТИКИ СМЕН ПО КАЖДОМУ СЛУЖИТЕЛЮ
+         */
+        function calculateWorkload() {
+            const counts = {};
+            SCHEDULE_DATA.forEach(row => {
+                DATES.forEach(date => {
+                    const person = row.assignments[date];
+                    if (person && person !== '—') {
+                        counts[person] = (counts[person] || 0) + 1;
+                    }
+                });
+            });
+
+            // Сортируем по убыванию количества смен, затем по алфавиту
+            return Object.entries(counts)
+                .map(([name, count]) => ({ name, count }))
+                .sort((a, b) => {
+                    if (b.count !== a.count) return b.count - a.count;
+                    return a.name.localeCompare(b.name, 'ru');
+                });
+        }
+
+        const WORKLOAD_STATS = calculateWorkload();
+
+        /**
+         * НОРМАЛИЗОВАННЫЙ СПИСОК ВСЕХ СМЕН (для вида "Список")
+         */
+        function getFlatShifts() {
+            const list = [];
+            SCHEDULE_DATA.forEach(row => {
+                DATES.forEach((date, dateIndex) => {
+                    list.push({
+                        id: `${row.id}-${date}`,
+                        date,
+                        dateIndex,
+                        position: row.position,
+                        positionId: row.id,
+                        person: row.assignments[date]
+                    });
+                });
+            });
+            return list;
+        }
+
+        const ALL_SHIFTS = getFlatShifts();
+
+        /**
+         * ИНИЦИАЛИЗАЦИЯ ФИЛЬТРОВ И СТАТИСТИКИ
+         */
+        function initControls() {
+            const personSelect = document.getElementById('filterPerson');
+            const positionSelect = document.getElementById('filterPosition');
+            const dateSelect = document.getElementById('filterDate');
+
+            // Заполняем селект служителей
+            WORKLOAD_STATS.forEach(({ name, count }) => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.textContent = `${name} (${count} ${getShiftWord(count)})`;
+                personSelect.appendChild(opt);
+            });
+
+            // Заполняем селект позиций
+            SCHEDULE_DATA.forEach(row => {
+                const opt = document.createElement('option');
+                opt.value = row.position;
+                opt.textContent = row.position;
+                positionSelect.appendChild(opt);
+            });
+
+            // Заполняем селект дат
+            DATES.forEach(date => {
+                const opt = document.createElement('option');
+                opt.value = date;
+                opt.textContent = `${date} (Воскресенье)`;
+                dateSelect.appendChild(opt);
+            });
+
+            renderWorkloadPills();
+        }
+
+        function getShiftWord(count) {
+            if (count === 1) return 'смена';
+            if (count >= 2 && count <= 4) return 'смены';
+            return 'смен';
+        }
+
+        /**
+         * ОТРИСОВКА КАРТОЧЕК/БЕЙДЖЕЙ НАГРУЗКИ СЛУЖИТЕЛЕЙ
+         */
+        function renderWorkloadPills() {
+            const container = document.getElementById('workloadPills');
+            container.innerHTML = '';
+
+            WORKLOAD_STATS.forEach(({ name, count }) => {
+                const style = PERSON_STYLES[name] || PERSON_STYLES['—'];
+                const isSelected = state.filterPerson === name;
+                const isHighlighted = state.highlightedPerson === name;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer select-none ${style.bg} ${style.text} ${style.border} ${
+                    isSelected || isHighlighted
+                        ? 'ring-2 ring-slate-900 shadow-sm font-bold scale-[1.03]'
+                        : 'hover:brightness-95'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="w-2 h-2 rounded-full ${style.dot}"></span>
+                    <span>${name}</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-white/75 text-slate-800 text-xs font-bold shadow-2xs">${count}</span>
+                `;
+
+                btn.addEventListener('click', () => {
+                    // Повторный клик снимает выделение/фильтр
+                    if (state.filterPerson === name) {
+                        state.filterPerson = 'ALL';
+                        state.highlightedPerson = null;
+                        document.getElementById('filterPerson').value = 'ALL';
+                    } else {
+                        state.filterPerson = name;
+                        state.highlightedPerson = name;
+                        document.getElementById('filterPerson').value = name;
+                    }
+                    renderAll();
+                });
+
+                container.appendChild(btn);
+            });
+        }
+
+        /**
+         * ПОЛУЧЕНИЕ ИКОНКИ СОРТИРОВКИ ДЛЯ ЗАГОЛОВКОВ
+         */
+        function getSortIconHtml(isActive, direction) {
+            if (!isActive) {
+                return `<i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-slate-400 opacity-70 group-hover:opacity-100 transition"></i>`;
+            }
+            if (direction === 'asc') {
+                return `<i data-lucide="chevron-up" class="w-4 h-4 text-sky-400"></i>`;
+            }
+            return `<i data-lucide="chevron-down" class="w-4 h-4 text-sky-400"></i>`;
+        }
+
+        /**
+         * ОТРИСОВКА МАТРИЧНОГО ВИДА (Позиции × Даты)
+         */
+        function renderMatrixView() {
+            const container = document.getElementById('tableContainer');
+            const emptyState = document.getElementById('emptyState');
+            const statusSummary = document.getElementById('statusSummary');
+
+            // 1. Определяем видимые столбцы (даты)
+            const visibleDates = state.filterDate === 'ALL' ? [...DATES] : [state.filterDate];
+
+            // 2. Фильтруем строки
+            const query = state.searchQuery.trim().toLowerCase();
+
+            let filteredRows = SCHEDULE_DATA.filter(row => {
+                // Фильтр по позиции
+                if (state.filterPosition !== 'ALL' && row.position !== state.filterPosition) {
+                    return false;
+                }
+
+                // Фильтр по служителю (строка остается, если служитель есть хотя бы в одной из видимых дат)
+                if (state.filterPerson !== 'ALL') {
+                    const hasPerson = visibleDates.some(d => row.assignments[d] === state.filterPerson);
+                    if (!hasPerson) return false;
+                }
+
+                // Поисковый запрос
+                if (query) {
+                    const matchesPos = row.position.toLowerCase().includes(query);
+                    const matchesDate = visibleDates.some(d => d.toLowerCase().includes(query));
+                    const matchesPerson = visibleDates.some(d => row.assignments[d].toLowerCase().includes(query));
+                    if (!matchesPos && !matchesDate && !matchesPerson) return false;
+                }
+
+                return true;
+            });
+
+            // 3. Сортируем строки
+            const { column, direction } = state.matrixSort;
+            const mult = direction === 'asc' ? 1 : -1;
+
+            filteredRows.sort((a, b) => {
+                if (column === 'default') {
+                    return (a.id - b.id) * mult;
+                }
+                if (column === 'position') {
+                    return a.position.localeCompare(b.position, 'ru') * mult;
+                }
+                // Сортировка по имени служителя в конкретную дату
+                if (DATES.includes(column)) {
+                    const valA = a.assignments[column] || '—';
+                    const valB = b.assignments[column] || '—';
+                    // Прочерк всегда отправляем в конец при сортировке по возрастанию
+                    if (valA === '—' && valB !== '—') return 1;
+                    if (valB === '—' && valA !== '—') return -1;
+                    return valA.localeCompare(valB, 'ru') * mult;
+                }
+                return 0;
+            });
+
+            // Проверка на пустой результат
+            if (filteredRows.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                statusSummary.textContent = 'Нет совпадений по заданным параметрам';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            statusSummary.textContent = `Показано позиций: ${filteredRows.length} из ${SCHEDULE_DATA.length} • Дат: ${visibleDates.length}`;
+
+            // 4. Формируем HTML таблицы
+            const activeHighlight = state.highlightedPerson || (state.filterPerson !== 'ALL' ? state.filterPerson : null);
+
+            let html = `
+                <table class="w-full border-collapse text-sm animate-fade-in">
+                    <thead>
+                        <tr class="bg-[#1e293b] text-white select-none">
+                            <th data-sort-matrix="position"
+                                class="group cursor-pointer px-4 py-3.5 text-left font-bold border-r border-slate-700/80 min-w-[210px] hover:bg-slate-800 transition">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>Позиция</span>
+                                    ${getSortIconHtml(column === 'position', direction)}
+                                </div>
+                            </th>
+            `;
+
+            visibleDates.forEach(date => {
+                html += `
+                    <th data-sort-matrix="${date}"
+                        class="group cursor-pointer px-4 py-3.5 text-center font-bold border-r last:border-r-0 border-slate-700/80 min-w-[155px] hover:bg-slate-800 transition">
+                        <div class="flex items-center justify-center gap-1.5">
+                            <span>${date}</span>
+                            ${getSortIconHtml(column === date, direction)}
+                        </div>
+                    </th>
+                `;
+            });
+
+            html += `
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+            `;
+
+            filteredRows.forEach(row => {
+                html += `
+                    <tr class="hover:bg-slate-50/70 transition-colors">
+                        <td class="px-4 py-3 font-bold text-slate-800 bg-slate-100/80 border-r border-slate-200 whitespace-nowrap">
+                            ${row.position}
+                        </td>
+                `;
+
+                visibleDates.forEach(date => {
+                    const person = row.assignments[date];
+                    const style = PERSON_STYLES[person] || PERSON_STYLES['—'];
+                    const isEmpty = person === '—';
+
+                    // Проверяем подсветку/затемнение при выборе служителя или поиске
+                    let highlightClass = '';
+                    if (activeHighlight) {
+                        if (person === activeHighlight) {
+                            highlightClass = 'ring-2 ring-inset ring-slate-900 font-bold shadow-inner';
+                        } else {
+                            highlightClass = 'opacity-35';
+                        }
+                    } else if (query && !isEmpty && person.toLowerCase().includes(query)) {
+                        highlightClass = 'ring-2 ring-inset ring-sky-500 font-bold';
+                    }
+
+                    html += `
+                        <td class="p-1.5 border-r last:border-r-0 border-slate-200 text-center">
+                            <button type="button"
+                                ${!isEmpty ? `data-person-click="${person}"` : 'disabled'}
+                                title="${!isEmpty ? `Нажмите, чтобы выделить все смены: ${person}` : 'Нет назначения'}"
+                                class="w-full py-2 px-3 rounded-lg border text-center font-medium cell-transition ${style.bg} ${style.text} ${style.border} ${highlightClass} ${
+                                    !isEmpty ? 'cursor-pointer hover:brightness-95 active:scale-[0.98]' : 'cursor-default'
+                                }">
+                                ${person}
+                            </button>
+                        </td>
+                    `;
+                });
+
+                html += `</tr>`;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            container.innerHTML = html;
+
+            // Навешиваем обработчики сортировки столбцов в матрице
+            container.querySelectorAll('[data-sort-matrix]').forEach(th => {
+                th.addEventListener('click', () => {
+                    const col = th.getAttribute('data-sort-matrix');
+                    if (state.matrixSort.column === col) {
+                        if (state.matrixSort.direction === 'asc') {
+                            state.matrixSort.direction = 'desc';
+                        } else {
+                            // Третий клик возвращает исходный порядок
+                            state.matrixSort.column = 'default';
+                            state.matrixSort.direction = 'asc';
+                        }
+                    } else {
+                        state.matrixSort.column = col;
+                        state.matrixSort.direction = 'asc';
+                    }
+                    renderAll();
+                });
+            });
+
+            // Навешиваем обработчики клика на ячейки служителей
+            container.querySelectorAll('[data-person-click]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const person = btn.getAttribute('data-person-click');
+                    if (state.highlightedPerson === person) {
+                        state.highlightedPerson = null;
+                    } else {
+                        state.highlightedPerson = person;
+                    }
+                    renderAll();
+                });
+            });
+        }
+
+        /**
+         * ОТРИСОВКА СПИСОЧНОГО ВИДА (Плоская таблица: Дата | Позиция | Служитель)
+         */
+        function renderListView() {
+            const container = document.getElementById('tableContainer');
+            const emptyState = document.getElementById('emptyState');
+            const statusSummary = document.getElementById('statusSummary');
+
+            const query = state.searchQuery.trim().toLowerCase();
+
+            // 1. Фильтрация записей
+            let filtered = ALL_SHIFTS.filter(item => {
+                if (state.filterDate !== 'ALL' && item.date !== state.filterDate) return false;
+                if (state.filterPosition !== 'ALL' && item.position !== state.filterPosition) return false;
+                if (state.filterPerson !== 'ALL' && item.person !== state.filterPerson) return false;
+
+                if (query) {
+                    const match =
+                        item.date.toLowerCase().includes(query) ||
+                        item.position.toLowerCase().includes(query) ||
+                        item.person.toLowerCase().includes(query);
+                    if (!match) return false;
+                }
+                return true;
+            });
+
+            // 2. Сортировка записей
+            const { column, direction } = state.listSort;
+            const mult = direction === 'asc' ? 1 : -1;
+
+            filtered.sort((a, b) => {
+                if (column === 'date') {
+                    if (a.dateIndex !== b.dateIndex) return (a.dateIndex - b.dateIndex) * mult;
+                    return (a.positionId - b.positionId) * mult;
+                }
+                if (column === 'position') {
+                    const cmp = a.position.localeCompare(b.position, 'ru');
+                    if (cmp !== 0) return cmp * mult;
+                    return (a.dateIndex - b.dateIndex) * mult;
+                }
+                if (column === 'person') {
+                    if (a.person === '—' && b.person !== '—') return 1;
+                    if (b.person === '—' && a.person !== '—') return -1;
+                    const cmp = a.person.localeCompare(b.person, 'ru');
+                    if (cmp !== 0) return cmp * mult;
+                    return (a.dateIndex - b.dateIndex) * mult;
+                }
+                return 0;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                statusSummary.textContent = 'Нет совпадений по заданным параметрам';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            const activeShiftsCount = filtered.filter(i => i.person !== '—').length;
+            statusSummary.textContent = `Показано записей: ${filtered.length} (назначено смен: ${activeShiftsCount})`;
+
+            const activeHighlight = state.highlightedPerson || (state.filterPerson !== 'ALL' ? state.filterPerson : null);
+
+            let html = `
+                <table class="w-full border-collapse text-sm animate-fade-in">
+                    <thead>
+                        <tr class="bg-[#1e293b] text-white select-none">
+                            <th data-sort-list="date"
+                                class="group cursor-pointer px-5 py-3.5 text-left font-bold border-r border-slate-700/80 w-40 hover:bg-slate-800 transition">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>Дата</span>
+                                    ${getSortIconHtml(column === 'date', direction)}
+                                </div>
+                            </th>
+                            <th data-sort-list="position"
+                                class="group cursor-pointer px-5 py-3.5 text-left font-bold border-r border-slate-700/80 hover:bg-slate-800 transition">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>Позиция</span>
+                                    ${getSortIconHtml(column === 'position', direction)}
+                                </div>
+                            </th>
+                            <th data-sort-list="person"
+                                class="group cursor-pointer px-5 py-3.5 text-left font-bold hover:bg-slate-800 transition">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span>Служитель</span>
+                                    ${getSortIconHtml(column === 'person', direction)}
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+            `;
+
+            filtered.forEach(item => {
+                const style = PERSON_STYLES[item.person] || PERSON_STYLES['—'];
+                const isEmpty = item.person === '—';
+                const isHighlighted = activeHighlight && item.person === activeHighlight;
+                const isDimmed = activeHighlight && item.person !== activeHighlight;
+
+                html += `
+                    <tr class="hover:bg-slate-50 transition-colors ${isDimmed ? 'opacity-45' : ''}">
+                        <td class="px-5 py-3 font-semibold text-slate-700 border-r border-slate-200 whitespace-nowrap">
+                            <span class="inline-flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                                ${item.date}
+                            </span>
+                        </td>
+                        <td class="px-5 py-3 font-medium text-slate-800 border-r border-slate-200">
+                            ${item.position}
+                        </td>
+                        <td class="px-5 py-2.5">
+                            <button type="button"
+                                ${!isEmpty ? `data-person-click="${item.person}"` : 'disabled'}
+                                class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border text-xs sm:text-sm font-semibold cell-transition ${style.bg} ${style.text} ${style.border} ${
+                                    isHighlighted ? 'ring-2 ring-slate-900 shadow-xs' : ''
+                                } ${!isEmpty ? 'cursor-pointer hover:brightness-95' : 'cursor-default'}">
+                                <span class="w-2 h-2 rounded-full ${style.dot}"></span>
+                                <span>${item.person}</span>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            container.innerHTML = html;
+
+            // Сортировка заголовков в списке
+            container.querySelectorAll('[data-sort-list]').forEach(th => {
+                th.addEventListener('click', () => {
+                    const col = th.getAttribute('data-sort-list');
+                    if (state.listSort.column === col) {
+                        state.listSort.direction = state.listSort.direction === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        state.listSort.column = col;
+                        state.listSort.direction = 'asc';
+                    }
+                    renderAll();
+                });
+            });
+
+            // Подсветка служителя по клику
+            container.querySelectorAll('[data-person-click]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const person = btn.getAttribute('data-person-click');
+                    state.highlightedPerson = state.highlightedPerson === person ? null : person;
+                    renderAll();
+                });
+            });
+        }
+
+        /**
+         * ГЛАВНАЯ ФУНКЦИЯ ПЕРЕРИСОВКИ ИНТЕРФЕЙСА
+         */
+        function renderAll() {
+            // Обновляем кнопки переключения вида
+            const matrixBtn = document.getElementById('viewMatrixBtn');
+            const listBtn = document.getElementById('viewListBtn');
+
+            if (state.view === 'matrix') {
+                matrixBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer bg-[#1e293b] text-white shadow-sm';
+                listBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+            } else {
+                listBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer bg-[#1e293b] text-white shadow-sm';
+                matrixBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+            }
+
+            // Кнопка очистки строки поиска
+            const clearSearchBtn = document.getElementById('clearSearchBtn');
+            if (state.searchQuery.length > 0) {
+                clearSearchBtn.classList.remove('hidden');
+            } else {
+                clearSearchBtn.classList.add('hidden');
+            }
+
+            // Подсказка в блоке нагрузки
+            const hint = document.getElementById('activeHighlightHint');
+            if (state.highlightedPerson) {
+                hint.innerHTML = `Выделен: <strong class="text-slate-900">${state.highlightedPerson}</strong> (нажмите ещё раз, чтобы снять)`;
+            } else {
+                hint.textContent = 'Нажмите на имя в списке ниже или в таблице, чтобы подсветить все его смены';
+            }
+
+            renderWorkloadPills();
+
+            if (state.view === 'matrix') {
+                renderMatrixView();
+            } else {
+                renderListView();
+            }
+
+            // Инициализируем иконки Lucide после обновления DOM
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+        }
+
+        /**
+         * ФОРМИРОВАНИЕ ТЕКСТА РАСПИСАНИЯ ДЛЯ КОПИРОВАНИЯ (Telegram / WhatsApp)
+         */
+        function copyScheduleToClipboard() {
+            const visibleDates = state.filterDate === 'ALL' ? [...DATES] : [state.filterDate];
+            let lines = ['📅 *ГРАФИК ДЕКАБРЬ 2026 — МЕДИА-ОТДЕЛ*'];
+
+            if (state.filterPerson !== 'ALL') {
+                lines.push(`👤 Служитель: *${state.filterPerson}*`);
+            }
+            if (state.filterPosition !== 'ALL') {
+                lines.push(`🎛 Позиция: *${state.filterPosition}*`);
+            }
+            lines.push('');
+
+            visibleDates.forEach(date => {
+                const dayLines = [];
+                SCHEDULE_DATA.forEach(row => {
+                    if (state.filterPosition !== 'ALL' && row.position !== state.filterPosition) return;
+                    const person = row.assignments[date];
+                    if (state.filterPerson !== 'ALL' && person !== state.filterPerson) return;
+
+                    dayLines.push(`• ${row.position}: *${person}*`);
+                });
+
+                if (dayLines.length > 0) {
+                    lines.push(`🗓 *${date}*`);
+                    lines.push(...dayLines);
+                    lines.push('');
+                }
+            });
+
+            const textToCopy = lines.join('\n').trim();
+
+            // Надежное копирование через textarea + execCommand (работает во всех iframe)
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('Расписание скопировано для отправки в мессенджер!');
+            } catch (err) {
+                showToast('Не удалось скопировать текст');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        /**
+         * ПОКАЗ ВСПЛЫВАЮЩЕГО УВЕДОМЛЕНИЯ (TOAST)
+         */
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            msgEl.textContent = message;
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+
+        /**
+         * СБРОС ВСЕХ ФИЛЬТРОВ И СОРТИРОВКИ
+         */
+        function resetAllFilters() {
+            state.filterPerson = 'ALL';
+            state.filterPosition = 'ALL';
+            state.filterDate = 'ALL';
+            state.searchQuery = '';
+            state.highlightedPerson = null;
+            state.matrixSort = { column: 'default', direction: 'asc' };
+            state.listSort = { column: 'date', direction: 'asc' };
+
+            document.getElementById('filterPerson').value = 'ALL';
+            document.getElementById('filterPosition').value = 'ALL';
+            document.getElementById('filterDate').value = 'ALL';
+            document.getElementById('searchInput').value = '';
+
+            renderAll();
+        }
+
+        /**
+         * ПРИВЯЗКА СОБЫТИЙ
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            initControls();
+
+            // Переключение вида
+            document.getElementById('viewMatrixBtn').addEventListener('click', () => {
+                state.view = 'matrix';
+                renderAll();
+            });
+
+            document.getElementById('viewListBtn').addEventListener('click', () => {
+                state.view = 'list';
+                renderAll();
+            });
+
+            // Фильтры
+            document.getElementById('filterPerson').addEventListener('change', (e) => {
+                state.filterPerson = e.target.value;
+                state.highlightedPerson = e.target.value === 'ALL' ? null : e.target.value;
+                renderAll();
+            });
+
+            document.getElementById('filterPosition').addEventListener('change', (e) => {
+                state.filterPosition = e.target.value;
+                renderAll();
+            });
+
+            document.getElementById('filterDate').addEventListener('change', (e) => {
+                state.filterDate = e.target.value;
+                renderAll();
+            });
+
+            // Поиск
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                renderAll();
+            });
+
+            document.getElementById('clearSearchBtn').addEventListener('click', () => {
+                state.searchQuery = '';
+                document.getElementById('searchInput').value = '';
+                renderAll();
+            });
+
+            // Сброс
+            document.getElementById('resetFiltersBtn').addEventListener('click', resetAllFilters);
+            document.getElementById('emptyResetBtn').addEventListener('click', resetAllFilters);
+
+            // Копирование
+            document.getElementById('copyScheduleBtn').addEventListener('click', copyScheduleToClipboard);
+
+            // Первичный рендер
+            renderAll();
+        });
+    </script>
+</body>
+</html>
